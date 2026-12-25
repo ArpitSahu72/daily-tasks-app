@@ -1,6 +1,3 @@
--- Daily Task App - Supabase Schema
--- Run this SQL in your Supabase project's SQL Editor.
-
 create extension if not exists "pgcrypto";
 
 create table if not exists public.tasks (
@@ -13,18 +10,14 @@ create table if not exists public.tasks (
   created_at timestamptz not null default now()
 );
 
--- Index for fast user-scoped ordered queries
 create index if not exists tasks_user_quadrant_position_idx
   on public.tasks (user_id, quadrant, position);
 
--- Grant table privileges to signed-in users (RLS below isolates rows per user)
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on table public.tasks to authenticated;
 
--- Enable Row Level Security
 alter table public.tasks enable row level security;
 
--- Policies: each authenticated user can only access their own tasks
 drop policy if exists "Users can read their own tasks" on public.tasks;
 create policy "Users can read their own tasks"
   on public.tasks
