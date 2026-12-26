@@ -9,6 +9,7 @@ export function AuthModal({
   onSignUp,
   onResendConfirmation,
 }) {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -17,14 +18,14 @@ export function AuthModal({
   const [resending, setResending] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
-  const emailInputRef = useRef(null);
+  const nameInputRef = useRef(null);
   const isRegister = mode === 'register';
 
   useEffect(() => {
     setError('');
     setNotice('');
     setNeedsConfirmation(false);
-    emailInputRef.current?.focus();
+    nameInputRef.current?.focus();
   }, [mode]);
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export function AuthModal({
     setNotice('');
     setNeedsConfirmation(false);
 
+    const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
       setError('Please enter both your email address and password.');
@@ -78,7 +80,7 @@ export function AuthModal({
     setSubmitting(true);
     try {
       if (isRegister) {
-        const { data, error: signUpError } = await onSignUp(trimmedEmail, password);
+        const { data, error: signUpError } = await onSignUp(trimmedEmail, password, trimmedName);
         if (signUpError) {
           setError(signUpError.message || 'Unable to create your account. Please try again.');
           return;
@@ -86,13 +88,11 @@ export function AuthModal({
         if (data?.session) {
           onClose();
         } else {
-          setNotice(
-            'Account created! Please check your email inbox to confirm your address before logging in.'
-          );
+          setNotice('Check your mail box, A confirmation email has been sent');
           setPassword('');
         }
       } else {
-        const { error: signInError } = await onSignIn(trimmedEmail, password);
+        const { error: signInError } = await onSignIn(trimmedEmail, password, trimmedName);
         if (signInError) {
           const message = signInError.message || 'Invalid email or password. Please try again.';
           if (/email not confirmed/i.test(message)) {
@@ -150,11 +150,26 @@ export function AuthModal({
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div>
+            <label htmlFor="auth-name" className="mb-1.5 block text-xs font-medium text-[#355477]">
+              Name
+            </label>
+            <input
+              ref={nameInputRef}
+              id="auth-name"
+              type="text"
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Your name"
+              className="w-full rounded-xl border border-[#D4E6FA] bg-[#F8FBFF] px-3.5 py-2.5 text-sm text-[#1E3A5F] placeholder-[#94ACC4] outline-none transition focus:border-sky-400 focus:bg-white focus:ring-3 focus:ring-sky-100"
+            />
+          </div>
+
+          <div>
             <label htmlFor="auth-email" className="mb-1.5 block text-xs font-medium text-[#355477]">
               Email
             </label>
             <input
-              ref={emailInputRef}
               id="auth-email"
               type="email"
               autoComplete="email"

@@ -53,17 +53,9 @@ export function LandingPage({
       {/* Centered relaxing quote */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-20 text-center">
         <div className="animate-fade-in-soft max-w-3xl">
-          <div className="mx-auto mb-6 inline-flex items-center rounded-full border border-[#D4E6FA] bg-white/85 px-4 py-1 text-xs font-medium tracking-wide text-[#4C6B8A] shadow-2xs">
-            Daily Task
-          </div>
-
           <h1 className="font-serif text-3xl font-normal leading-[1.35] tracking-[-0.01em] text-[#1E3A5F] sm:text-5xl md:text-[3.35rem]">
             &ldquo;Make things easy, just by writing them&rdquo;
           </h1>
-
-          <p className="mt-5 text-sm font-normal tracking-wide text-[#708BA6] sm:text-[15px]">
-            made by Arpit
-          </p>
 
           {!isSupabaseConfigured && (
             <div className="mx-auto mt-8 max-w-md rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs leading-relaxed text-amber-800">

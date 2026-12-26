@@ -127,6 +127,8 @@ export function Dashboard({ user, onSignOut, onNotify }) {
     }
   }
 
+  const userName = user?.user_metadata?.name?.trim();
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F9FF] text-[#1E3A5F] md:h-screen md:overflow-hidden">
       {/* Thin top bar */}
@@ -148,10 +150,10 @@ export function Dashboard({ user, onSignOut, onNotify }) {
 
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
           <span
-            className="hidden max-w-[260px] truncate text-xs text-[#5A7592] sm:inline"
+            className="max-w-[160px] truncate text-xs font-medium text-[#355477] sm:max-w-[260px]"
             title={user?.email}
           >
-            {user?.email}
+            {userName ? `Hey ${userName}` : user?.email}
           </span>
           <button
             type="button"

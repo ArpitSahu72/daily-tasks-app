@@ -42,7 +42,7 @@ export function useAuth() {
     };
   }, []);
 
-  const signIn = useCallback(async (email, password) => {
+  const signIn = useCallback(async (email, password, name) => {
     if (!supabase) {
       return {
         data: null,
@@ -51,10 +51,38 @@ export function useAuth() {
         ),
       };
     }
-    return supabase.auth.signInWithPassword({ email, password });
+
+    const result = await supabase.auth.signInWithPassword({ email, password });
+    const trimmedName = name?.trim();
+
+    if (!result.error && result.data?.session && trimmedName) {
+      const existingName = result.data.user?.user_metadata?.name?.trim();
+      if (existingName !== trimmedName) {
+        const { data: updatedData, error: updateError } = await supabase.auth.updateUser({
+          data: { name: trimmedName },
+        });
+        if (!updateError && updatedData?.user) {
+          setSession((prev) =>
+            prev
+              ? { ...prev, user: updatedData.user }
+              : { ...result.data.session, user: updatedData.user }
+          );
+          return {
+            data: {
+              ...result.data,
+              user: updatedData.user,
+              session: { ...result.data.session, user: updatedData.user },
+            },
+            error: null,
+          };
+        }
+      }
+    }
+
+    return result;
   }, []);
 
-  const signUp = useCallback(async (email, password) => {
+  const signUp = useCallback(async (email, password, name) => {
     if (!supabase) {
       return {
         data: null,
@@ -63,7 +91,12 @@ export function useAuth() {
         ),
       };
     }
-    return supabase.auth.signUp({ email, password });
+    const trimmedName = name?.trim();
+    return supabase.auth.signUp({
+      email,
+      password,
+      ...(trimmedName ? { options: { data: { name: trimmedName } } } : {}),
+    });
   }, []);
 
   const resendConfirmation = useCallback(async (email) => {
