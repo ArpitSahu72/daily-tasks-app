@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -11,9 +11,10 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { CheckSquare, Loader2, LogOut } from 'lucide-react';
+import { Bell, BellOff, CheckSquare, Loader2, LogOut } from 'lucide-react';
 import { ALL_QUADRANT_IDS, QUADRANT_IDS, QUADRANT_MAP } from '../constants/quadrants';
 import { useTasks } from '../hooks/useTasks';
+import { supabase } from '../lib/supabase';
 import { QuadrantSection } from './QuadrantSection';
 import { TaskRowContent } from './TaskItem';
 
@@ -62,6 +63,14 @@ export function Dashboard({ user, onSignOut, onNotify }) {
 
   const [activeTaskId, setActiveTaskId] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [remindersEnabled, setRemindersEnabled] = useState(
+    user?.user_metadata?.email_reminders !== false
+  );
+  const [updatingReminders, setUpdatingReminders] = useState(false);
+
+  useEffect(() => {
+    setRemindersEnabled(user?.user_metadata?.email_reminders !== false);
+  }, [user?.user_metadata?.email_reminders]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -115,6 +124,50 @@ export function Dashboard({ user, onSignOut, onNotify }) {
     cancelDrag();
   }
 
+  async function handleToggleReminders() {
+    if (!supabase) {
+      onNotify?.({
+        type: 'error',
+        message: 'Supabase is not configured. Unable to update reminder settings.',
+      });
+      return;
+    }
+
+    const nextEnabled = !remindersEnabled;
+    setUpdatingReminders(true);
+    setRemindersEnabled(nextEnabled);
+
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: { email_reminders: nextEnabled },
+      });
+
+      if (error) {
+        setRemindersEnabled(!nextEnabled);
+        onNotify?.({
+          type: 'error',
+          message: error.message || 'Failed to update email reminder preference.',
+        });
+        return;
+      }
+
+      onNotify?.({
+        type: 'success',
+        message: nextEnabled
+          ? 'Daily email reminders turned on.'
+          : 'Daily email reminders turned off.',
+      });
+    } catch (err) {
+      setRemindersEnabled(!nextEnabled);
+      onNotify?.({
+        type: 'error',
+        message: err?.message || 'Failed to update email reminder preference.',
+      });
+    } finally {
+      setUpdatingReminders(false);
+    }
+  }
+
   async function handleLogoutClick() {
     setSigningOut(true);
     try {
@@ -148,13 +201,45 @@ export function Dashboard({ user, onSignOut, onNotify }) {
           )}
         </div>
 
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span
-            className="max-w-[160px] truncate text-xs font-medium text-[#355477] sm:max-w-[260px]"
+            className="max-w-[140px] truncate text-xs font-medium text-[#355477] sm:max-w-[240px]"
             title={user?.email}
           >
             {userName ? `Hey ${userName}` : user?.email}
           </span>
+          <button
+            type="button"
+            onClick={handleToggleReminders}
+            disabled={updatingReminders}
+            aria-pressed={remindersEnabled}
+            aria-label={
+              remindersEnabled
+                ? 'Daily email reminders are on. Click to turn off.'
+                : 'Daily email reminders are off. Click to turn on.'
+            }
+            title={
+              remindersEnabled
+                ? 'Daily email reminders: ON (click to turn off)'
+                : 'Daily email reminders: OFF (click to turn on)'
+            }
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-sky-200 disabled:opacity-60 ${
+              remindersEnabled
+                ? 'border-sky-200 bg-sky-50 text-sky-700 hover:border-sky-300 hover:bg-sky-100/80'
+                : 'border-[#D0E3F8] bg-[#F7FBFF] text-[#5A7592] hover:border-sky-300 hover:bg-[#EAF3FF] hover:text-[#2A4A6E]'
+            }`}
+          >
+            {updatingReminders ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : remindersEnabled ? (
+              <Bell className="h-3.5 w-3.5" />
+            ) : (
+              <BellOff className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {remindersEnabled ? 'Reminders on' : 'Reminders off'}
+            </span>
+          </button>
           <button
             type="button"
             onClick={handleLogoutClick}

@@ -16,6 +16,10 @@ create index if not exists tasks_user_quadrant_position_idx
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on table public.tasks to authenticated;
 
+-- Allow Edge Functions / server-side jobs (service_role) to read tasks for reminders
+grant usage on schema public to service_role;
+grant select on table public.tasks to service_role;
+
 alter table public.tasks enable row level security;
 
 drop policy if exists "Users can read their own tasks" on public.tasks;
